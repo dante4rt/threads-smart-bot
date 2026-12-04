@@ -34,6 +34,25 @@ function parseTopicList(value: string): string[] {
 // An invalid TIMEZONE half-breaks the bot instead of stopping it: node-cron
 // throws (killing the scheduler) while Intl falls back to UTC, silently shifting
 // every post and the day-of-week category rotation. Fail at load instead.
+/**
+ * Unset → first POST_TIMES slot only; 'all' → every slot. A listed slot not
+ * in POST_TIMES is fatal: it would silently never match a cron trigger.
+ */
+export function parseTrendMandateSlots(raw: string | undefined, postTimes: string[]): string[] | 'all' {
+  if (raw === undefined) return postTimes.slice(0, 1);
+  const value = raw.trim();
+  if (value.toLowerCase() === 'all') return 'all';
+  const slots = value.split(',').map((s) => s.trim()).filter(Boolean);
+  const unknown = slots.filter((slot) => !postTimes.includes(slot));
+  if (unknown.length > 0) {
+    throw new ConfigError(
+      `TREND_MANDATE_SLOTS has ${unknown.join(', ')}, which is not in POST_TIMES (${postTimes.join(', ')}). ` +
+        'Use exact POST_TIMES entries, "all", or leave it unset for the first slot only.',
+    );
+  }
+  return slots;
+}
+
 function parseTimezone(val: string): string {
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: val });
@@ -236,6 +255,12 @@ export interface Config {
    * search index returns 0 for the hottest news terms (probed 2026-11-21).
    */
   trendMandateMinTitles: number;
+  /**
+   * Scheduled slots (POST_TIMES entries) that run as news/trend posts; the
+   * rest post in the light lifestyle/tech style with no trend fetch. 'all'
+   * makes every slot a news slot. Default: the first POST_TIMES slot.
+   */
+  trendMandateSlots: string[] | 'all';
 
   unsplashAccessKey: string | undefined;
   authorContext: string;
@@ -353,6 +378,7 @@ export function getConfig(): Config {
       optionalEnv('TREND_MANDATE_MIN_TITLES', '4'),
       'TREND_MANDATE_MIN_TITLES',
     ),
+    trendMandateSlots: [], // populated after postTimes validation below
 
     unsplashAccessKey: process.env['UNSPLASH_ACCESS_KEY'] || undefined,
     authorContext: optionalEnv('AUTHOR_CONTEXT', ''),
@@ -363,6 +389,11 @@ export function getConfig(): Config {
   if (_config.searchQueries.length === 0) {
     throw new ConfigError('SEARCH_QUERIES must contain at least one term');
   }
+
+  _config.trendMandateSlots = parseTrendMandateSlots(
+    process.env['TREND_MANDATE_SLOTS'],
+    _config.postTimes,
+  );
 
   const rawCategoryQueries = process.env['CATEGORY_QUERIES'];
   _config.categoryQueries = rawCategoryQueries

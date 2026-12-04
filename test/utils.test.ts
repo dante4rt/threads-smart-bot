@@ -188,3 +188,25 @@ describe('sanitizePost', () => {
     );
   });
 });
+
+describe('emoji limits in sanitizePost', () => {
+  it('keeps only the first emoji on a light post', () => {
+    expect(sanitizePost('Checkout ongkir bikin nangis 😭 tapi tetap bayar 👀🫠')).toBe(
+      'Checkout ongkir bikin nangis 😭 tapi tetap bayar',
+    );
+  });
+
+  it('strips every emoji on a tragedy post, whatever the model wrote', () => {
+    const out = sanitizePost('Tiga korban tewas di Jayapura 😭\n\nPenanganannya harus jelas 🙏');
+    expect(out).toBe('Tiga korban tewas di Jayapura\n\nPenanganannya harus jelas');
+  });
+
+  it('treats skin tones and ZWJ sequences as one emoji and leaves text symbols alone', () => {
+    expect(sanitizePost('Mantap 👍🏽 keluarga 👨‍👩‍👧 hadir')).toBe('Mantap 👍🏽 keluarga hadir');
+    expect(sanitizePost('© 2026 tetap aman 😅')).toBe('© 2026 tetap aman 😅');
+  });
+
+  it('leaves emoji-free text unchanged', () => {
+    expect(sanitizePost('Gaji naik tapi kos ikut naik.')).toBe('Gaji naik tapi kos ikut naik.');
+  });
+});

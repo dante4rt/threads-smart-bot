@@ -10,7 +10,7 @@ import { runPipeline } from './pipeline.js';
 import { logger } from './logger.js';
 import { getSignalExitCode } from './shutdown.js';
 import { parseTime, toCronExpr, truncate } from './utils.js';
-import { RunLockError } from './errors.js';
+import { ConfigError, RunLockError } from './errors.js';
 
 // Load .env if present (dev convenience — production uses actual env vars)
 try {
@@ -42,7 +42,7 @@ if (command === 'auth') {
   await runDirectPost(args, dryRun);
 } else if (command === 'run') {
   const dryRun = args.includes('--dry');
-  await runOnce(dryRun);
+  await runOnce(dryRun, getArgValue(args, '--slot'));
 } else {
   // Default: scheduler mode
   await startScheduler();
@@ -112,11 +112,14 @@ async function runAuthCheck(): Promise<void> {
   console.log(`\n✓ Threads API accepted the bot token for @${profile.username ?? profile.id}`);
 }
 
-async function runOnce(dryRun: boolean): Promise<void> {
+async function runOnce(dryRun: boolean, slot: string | undefined): Promise<void> {
   const config = getConfig();
   const db = getDb(config.dbPath);
 
-  const result = await runPipeline(config, db, dryRun);
+  if (slot !== undefined && !config.postTimes.includes(slot)) {
+    throw new ConfigError(`--slot ${slot} is not in POST_TIMES (${config.postTimes.join(', ')})`);
+  }
+  const result = await runPipeline(config, db, dryRun, { slot });
 
   if (result.status === 'success') {
     console.log(`\n✓ Pipeline ${dryRun ? '(dry run) ' : ''}completed`);
@@ -200,7 +203,7 @@ async function startScheduler(): Promise<void> {
         logger.info('Cron triggered', { time: timeStr });
         const startedAt = Date.now();
         try {
-          const result = await runPipeline(config, db);
+          const result = await runPipeline(config, db, false, { slot: timeStr });
           const summary = {
             time: timeStr,
             status: result.status,

@@ -20,7 +20,7 @@ function withEnv(overrides: Record<string, string | undefined>): void {
   }
   for (const key of [
     'TIMEZONE', 'TOPIC_TAGS', 'DEFAULT_TOPIC_TAG', 'POST_TIMES',
-    'SEARCH_QUERIES', 'CATEGORY_QUERIES', 'EXCLUDED_TOPICS',
+    'SEARCH_QUERIES', 'CATEGORY_QUERIES', 'EXCLUDED_TOPICS', 'TREND_MANDATE_SLOTS',
   ]) {
     delete process.env[key];
   }
@@ -135,5 +135,31 @@ describe('TOPIC_TAGS validation', () => {
   it('applies the same rules to DEFAULT_TOPIC_TAG', () => {
     withEnv({ DEFAULT_TOPIC_TAG: 'Indo.nesia' });
     expect(() => getConfig()).toThrow(/DEFAULT_TOPIC_TAG must not contain/);
+  });
+});
+
+describe('TREND_MANDATE_SLOTS', () => {
+  it('defaults to the first POST_TIMES slot only', () => {
+    withEnv({ POST_TIMES: '12:15,19:30' });
+    expect(getConfig().trendMandateSlots).toEqual(['12:15']);
+  });
+
+  it('accepts "all" to keep every slot a news slot', () => {
+    withEnv({ POST_TIMES: '12:15,19:30', TREND_MANDATE_SLOTS: 'all' });
+    expect(getConfig().trendMandateSlots).toBe('all');
+  });
+
+  it('accepts an explicit subset of POST_TIMES', () => {
+    withEnv({ POST_TIMES: '12:15,19:30', TREND_MANDATE_SLOTS: '19:30' });
+    expect(getConfig().trendMandateSlots).toEqual(['19:30']);
+  });
+
+  it('fails fast on a slot that is not in POST_TIMES', () => {
+    withEnv({ POST_TIMES: '12:15,19:30', TREND_MANDATE_SLOTS: '12:30' });
+    expect(() => getConfig()).toThrow(ConfigError);
+    expect(() => {
+      resetConfig();
+      getConfig();
+    }).toThrow(/12:30.*not in POST_TIMES/);
   });
 });

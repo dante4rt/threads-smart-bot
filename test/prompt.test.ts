@@ -763,9 +763,25 @@ describe('trend mandate length override', () => {
     });
     const [, normal] = buildMessages(sources, [], ['x']);
 
-    expect(mandate).toContain('200-380 chars');
+    expect(mandate).toContain('120-280 chars');
     expect(mandate).toContain('FAILED post');
     expect(mandate).not.toContain('if it runs past 160 chars, cut a beat');
     expect(normal).toContain('if it runs past 160 chars, cut a beat');
+  });
+});
+
+describe('emoji and news-voice rules', () => {
+  it('allows at most one emoji and bans it on tragedy posts', () => {
+    expect(SYSTEM_PROMPT).toContain('at most ONE per post');
+    expect(SYSTEM_PROMPT).toContain('ZERO emoji on posts about deaths');
+  });
+
+  it('keeps news posts in the casual voice and bans op-ed phrases', () => {
+    const [, user] = buildMessages([{ id: 'news-1', text: '[Berita hari ini] x' }], [], ['x'], {
+      trendMandate: { term: 'kasus makar', titleCount: 15 },
+    });
+    expect(user).toContain('Voice for news posts');
+    expect(user).toContain('"Gue dukung"');
+    expect(user).toContain('pascabentrokan');
   });
 });

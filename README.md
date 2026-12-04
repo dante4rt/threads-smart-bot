@@ -184,6 +184,7 @@ Meta docs:
 | `TREND_POPULAR_PAGES` | `https://www.detik.com/terpopuler` | Most-read pages whose headlines count 2× in trend heat, so stories people actually read outrank stories that are merely widely published. Empty disables. |
 | `MAX_TREND_QUERIES` | `3` | Max trending terms prepended to the day's query pool |
 | `TREND_MANDATE_MIN_TITLES` | `4` | A trend seen in at least this many distinct headlines becomes a hard topic mandate for the post, grounded on those headlines. `0` disables the mandate (trends stay a soft preference). |
+| `TREND_MANDATE_SLOTS` | first `POST_TIMES` slot | `POST_TIMES` entries that post news/trend takes; the other slots post the light lifestyle/tech style and skip trend fetching. `all` makes every slot a news slot. A value not in `POST_TIMES` fails at startup. Preview a slot with `node dist/index.js run --dry --slot 19:30`. |
 | `AUTHOR_CONTEXT` | empty | Short bio or project list. Lets the LLM reference your work naturally when topics align; suppressed automatically once your project was mentioned in 2+ of the last 10 posts, so it doesn't dominate the feed. |
 | `MIN_SOURCE_POSTS` | `10` | Minimum unique source posts before crafting |
 | `MIN_SOURCE_QUERIES` | `3` | Minimum distinct queries that must contribute posts |

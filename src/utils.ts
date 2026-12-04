@@ -134,8 +134,28 @@ export function stripEmployerSentences(text: string): string {
  * Strip AI-generated artifacts from post text.
  * Removes em dashes, clause-level colons, markdown code spans, employer references, normalizes whitespace.
  */
+// One emoji incl. skin-tone modifiers, variation selectors and ZWJ sequences.
+// © ® ™ are Extended_Pictographic too but are text symbols, not emoji.
+const EMOJI_PATTERN = /(?![©®™])\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*/gu;
+
+// Deaths, violence, disasters, displacement: an emoji beside these reads as mockery.
+const TRAGEDY_PATTERN =
+  /\b(tewas|meninggal|wafat|jenazah|korban|kerusuhan|rusuh|bentrok\w*|mengungsi|pengungsi|kebakaran|terbakar|gempa|banjir|longsor|tsunami|tenggelam|kecelakaan|bencana|pembunuhan|dibunuh|bunuh diri|penembakan|ditembak|ledakan|penganiayaan)\b/i;
+
+export const MAX_EMOJI_PER_POST = 1;
+
+/** Zero emoji on tragedy posts, otherwise keep only the first MAX_EMOJI_PER_POST. */
+export function limitEmoji(text: string): string {
+  const allowed = TRAGEDY_PATTERN.test(text) ? 0 : MAX_EMOJI_PER_POST;
+  let seen = 0;
+  return text
+    .replace(EMOJI_PATTERN, (emoji) => (seen++ < allowed ? emoji : ''))
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/[ \t]{2,}/g, ' ');
+}
+
 export function sanitizePost(text: string): string {
-  return stripEmployerSentences(text)
+  return limitEmoji(stripEmployerSentences(text))
     .replace(/\u2014/g, ',')   // em dash → comma
     .replace(/\u2013/g, '-')   // en dash → hyphen
     .replace(/\u2026/g, '...') // ellipsis char → three dots

@@ -464,10 +464,25 @@ export async function fitPostToLimit(
   return truncate(candidate, maxChars);
 }
 
+/**
+ * Whether this run is a news/trend post. Manual runs without a slot count as
+ * trend runs (so `run --dry` keeps previewing the news take).
+ */
+export function isTrendSlot(slot: string | undefined, trendMandateSlots: string[] | 'all'): boolean {
+  if (slot === undefined || trendMandateSlots === 'all') return true;
+  return trendMandateSlots.includes(slot);
+}
+
+export interface RunOptions {
+  /** POST_TIMES entry that triggered this run; undefined for manual runs. */
+  slot?: string;
+}
+
 export async function runPipeline(
   config: Config,
   db: Database,
   dryRun = false,
+  options: RunOptions = {},
 ): Promise<PipelineResult> {
   if (runInProgress) {
     logger.warn('Pipeline already running, skipping');
@@ -512,8 +527,12 @@ export async function runPipeline(
 
     // Trend trigger: what is Indonesia talking about right now. Fail-soft — a
     // dead feed or a failing trend query must never cost the run.
+    // Light slots skip trends entirely: alternating one news take with one
+    // lifestyle/tech post keeps the profile from reading as a wall of bad news.
+    const trendSlot = isTrendSlot(options.slot, config.trendMandateSlots);
+    logger.info('Run slot', { slot: options.slot ?? 'manual', trendSlot });
     let trendTopics: TrendingTopic[] = [];
-    if (config.trendFeeds.length > 0) {
+    if (trendSlot && config.trendFeeds.length > 0) {
       try {
         trendTopics = await fetchTrendingTopics(
           config.trendFeeds,

@@ -10,6 +10,7 @@ import {
   findExcludedTopic,
   resolveTopicTag,
   runPipeline,
+  isTrendSlot,
 } from '../src/pipeline.js';
 import { OpenRouterClient } from '../src/openrouter.js';
 import { ThreadsClient } from '../src/threads-api.js';
@@ -582,6 +583,55 @@ describe('runPipeline trend mandate wiring', () => {
       const draftContent = chat.mock.calls[0]![0].map((m) => m.content).join('\n');
       expect(draftContent).not.toContain('TREND MANDATE');
       expect(draftContent).not.toContain('[Berita hari ini]');
+    } finally {
+      vi.restoreAllMocks();
+      vi.unstubAllGlobals();
+      db.close();
+    }
+  });
+});
+
+describe('news slot vs light slot', () => {
+  it('treats manual runs and listed slots as news slots', () => {
+    expect(isTrendSlot(undefined, ['12:15'])).toBe(true);
+    expect(isTrendSlot('12:15', ['12:15'])).toBe(true);
+    expect(isTrendSlot('19:30', ['12:15'])).toBe(false);
+    expect(isTrendSlot('19:30', 'all')).toBe(true);
+  });
+
+  it('skips trend feeds and the mandate entirely on a light slot', async () => {
+    const { migrate } = await import('../src/db.js');
+    const db = new Database(':memory:');
+    migrate(db);
+    const config: Config = {
+      threadsAppId: 'app-id', threadsAppSecret: 'app-secret', threadsUserId: '123',
+      threadsAccessToken: 'access-token', threadsRedirectUri: 'https://localhost/callback',
+      dbPath: ':memory:', openrouterApiKey: 'or-key', openrouterModel: 'test-model',
+      llmBaseUrl: 'https://openrouter.ai/api/v1', searchQueries: ['trending'],
+      categoryQueries: { general: ['trending'] }, minSourcePosts: 1, minSourceQueries: 1,
+      maxSourcePostsPerQuery: 1, postTimes: ['12:15', '19:30'], timezone: 'Asia/Jakarta',
+      trendFeeds: ['https://feeds.test/rss'], trendPopularPages: ['https://feeds.test/popular'],
+      maxTrendQueries: 3, trendMandateMinTitles: 4, trendMandateSlots: ['12:15'],
+      unsplashAccessKey: undefined, authorContext: '', excludedTopics: [], dryRun: true,
+    } as Config;
+    const fetchSpy = vi.fn();
+    vi.stubGlobal('fetch', fetchSpy);
+    vi.spyOn(ThreadsClient.prototype, 'maybeRefreshToken').mockResolvedValue(undefined);
+    vi.spyOn(ThreadsClient.prototype, 'keywordSearch').mockResolvedValue([
+      { id: 'source-1', text: 'Gaji naik tapi kos ikut naik' },
+    ]);
+    const chat = vi.spyOn(OpenRouterClient.prototype, 'chat')
+      .mockResolvedValueOnce('Kos naik lebih cepat dari gaji 😭')
+      .mockResolvedValueOnce('{"grounded":true,"violations":[]}');
+
+    try {
+      const result = await runPipeline(config, db, true, { slot: '19:30' });
+
+      expect(result.status).toBe('success');
+      expect(fetchSpy).not.toHaveBeenCalled();
+      const draftContent = chat.mock.calls[0]![0].map((m) => m.content).join('\n');
+      expect(draftContent).not.toContain('TREND MANDATE');
+      expect(draftContent).not.toContain('Trending RIGHT NOW');
     } finally {
       vi.restoreAllMocks();
       vi.unstubAllGlobals();
