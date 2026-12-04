@@ -163,3 +163,10 @@ describe('TREND_MANDATE_SLOTS', () => {
     }).toThrow(/12:30.*not in POST_TIMES/);
   });
 });
+
+describe('TREND_MANDATE_SLOTS blank value', () => {
+  it('treats a blank value like unset instead of silently disabling news slots', () => {
+    withEnv({ POST_TIMES: '12:15,19:30', TREND_MANDATE_SLOTS: '   ' });
+    expect(getConfig().trendMandateSlots).toEqual(['12:15']);
+  });
+});

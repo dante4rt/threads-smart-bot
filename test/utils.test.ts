@@ -210,3 +210,23 @@ describe('emoji limits in sanitizePost', () => {
     expect(sanitizePost('Gaji naik tapi kos ikut naik.')).toBe('Gaji naik tapi kos ikut naik.');
   });
 });
+
+describe('tragedy detection catches Indonesian affixed forms', () => {
+  it.each([
+    'Kerusuhan menewaskan tiga orang 😭',
+    'Data korbannya terus bertambah 😭',
+    'Rumah warga kebanjiran lagi 😭',
+    'Polisi menembak dua orang 😭',
+    'Pabrik meledak dini hari 😭',
+  ])('strips emoji from %s', (text) => {
+    expect(sanitizePost(text)).not.toMatch(/\p{Extended_Pictographic}/u);
+  });
+
+  it('does not treat "gempar" (uproar) as an earthquake', () => {
+    expect(sanitizePost('Timeline langsung gempar 😭')).toBe('Timeline langsung gempar 😭');
+  });
+
+  it('closes the gap a stripped emoji leaves before punctuation', () => {
+    expect(sanitizePost('keren 🔥 🤣!')).toBe('keren 🔥!');
+  });
+});

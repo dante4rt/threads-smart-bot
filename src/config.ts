@@ -31,16 +31,13 @@ function parseTopicList(value: string): string[] {
     });
 }
 
-// An invalid TIMEZONE half-breaks the bot instead of stopping it: node-cron
-// throws (killing the scheduler) while Intl falls back to UTC, silently shifting
-// every post and the day-of-week category rotation. Fail at load instead.
 /**
- * Unset → first POST_TIMES slot only; 'all' → every slot. A listed slot not
+ * Unset or blank → first POST_TIMES slot only; 'all' → every slot. A listed slot not
  * in POST_TIMES is fatal: it would silently never match a cron trigger.
  */
 export function parseTrendMandateSlots(raw: string | undefined, postTimes: string[]): string[] | 'all' {
-  if (raw === undefined) return postTimes.slice(0, 1);
-  const value = raw.trim();
+  const value = raw?.trim() ?? '';
+  if (value === '') return postTimes.slice(0, 1);
   if (value.toLowerCase() === 'all') return 'all';
   const slots = value.split(',').map((s) => s.trim()).filter(Boolean);
   const unknown = slots.filter((slot) => !postTimes.includes(slot));
@@ -53,6 +50,9 @@ export function parseTrendMandateSlots(raw: string | undefined, postTimes: strin
   return slots;
 }
 
+// An invalid TIMEZONE half-breaks the bot instead of stopping it: node-cron
+// throws (killing the scheduler) while Intl falls back to UTC, silently shifting
+// every post and the day-of-week category rotation. Fail at load instead.
 function parseTimezone(val: string): string {
   try {
     new Intl.DateTimeFormat('en-CA', { timeZone: val });

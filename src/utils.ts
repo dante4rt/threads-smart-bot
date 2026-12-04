@@ -130,17 +130,17 @@ export function stripEmployerSentences(text: string): string {
   return paragraphs.filter((paragraph) => paragraph !== '').join('\n\n').trim();
 }
 
-/**
- * Strip AI-generated artifacts from post text.
- * Removes em dashes, clause-level colons, markdown code spans, employer references, normalizes whitespace.
- */
 // One emoji incl. skin-tone modifiers, variation selectors and ZWJ sequences.
-// © ® ™ are Extended_Pictographic too but are text symbols, not emoji.
-const EMOJI_PATTERN = /(?![©®™])\p{Extended_Pictographic}(?:️|\p{Emoji_Modifier}|‍\p{Extended_Pictographic}️?)*/gu;
+// (c) (r) TM are Extended_Pictographic too but are text symbols, not emoji.
+const EMOJI_PATTERN =
+  /(?![\u00A9\u00AE\u2122])\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier}|\u200D\p{Extended_Pictographic}\uFE0F?)*/gu;
 
-// Deaths, violence, disasters, displacement: an emoji beside these reads as mockery.
+// Deaths, violence, disasters, displacement: an emoji beside these reads as
+// mockery. Stems, not whole words: Indonesian affixes and nasal assimilation
+// turn "tewas" into "menewaskan" and "tembak" into "menembak", so a trailing
+// \b missed most headline forms. A false positive only drops an emoji.
 const TRAGEDY_PATTERN =
-  /\b(tewas|meninggal|wafat|jenazah|korban|kerusuhan|rusuh|bentrok\w*|mengungsi|pengungsi|kebakaran|terbakar|gempa|banjir|longsor|tsunami|tenggelam|kecelakaan|bencana|pembunuhan|dibunuh|bunuh diri|penembakan|ditembak|ledakan|penganiayaan)\b/i;
+  /(tewas|newas|meninggal|wafat|jenazah|korban|rusuh|bentrok|ngungsi|pengungsi|kebakar|terbakar|dibakar|membakar|pembakaran|gempa(?!r)|banjir|longsor|tsunami|tenggelam|nenggelam|kecelakaan|bencana|bunuh|tembak|menembak|ledak|aniaya)/i;
 
 export const MAX_EMOJI_PER_POST = 1;
 
@@ -151,9 +151,14 @@ export function limitEmoji(text: string): string {
   return text
     .replace(EMOJI_PATTERN, (emoji) => (seen++ < allowed ? emoji : ''))
     .replace(/[ \t]+\n/g, '\n')
+    .replace(/[ \t]+([!?.,])/g, '$1')
     .replace(/[ \t]{2,}/g, ' ');
 }
 
+/**
+ * Strip AI-generated artifacts from post text.
+ * Removes em dashes, clause-level colons, markdown code spans, employer references, normalizes whitespace.
+ */
 export function sanitizePost(text: string): string {
   return limitEmoji(stripEmployerSentences(text))
     .replace(/\u2014/g, ',')   // em dash → comma
