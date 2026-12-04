@@ -2,7 +2,7 @@
 
 import { describe, it, expect } from 'vitest';
 import { parseRssTitles, parseRssItems, parseDetikPopular, extractTrendingTopics, fetchTrendingTopics, POPULAR_TITLE_WEIGHT } from '../src/trends.js';
-import { mergeTrendQueries, buildHeadlineSourcePosts, pickMandateTopic } from '../src/pipeline.js';
+import { mergeTrendQueries, buildHeadlineSourcePosts, pickMandateTopic, planTrendRun } from '../src/pipeline.js';
 
 const RSS_FIXTURE = `<?xml version="1.0" encoding="UTF-8"?>
 <rss version="2.0"><channel>
@@ -318,5 +318,45 @@ describe('same-story dedupe across word order and shared names', () => {
     expect(terms.filter((t) => t.includes('amran') || t.includes('sugiono'))).toHaveLength(1);
     expect(terms.filter((t) => t.includes('makar'))).toHaveLength(1);
     expect(terms.some((t) => t.includes('kebakaran pabrik'))).toBe(true);
+  });
+});
+
+describe('planTrendRun', () => {
+  const t = (term: string, titleCount: number) => ({ term, titleHits: titleCount, titleCount, headlines: [] });
+  // Live 2026-12-04: the top 3 were all covered by recent posts, so the news
+  // slot lost its mandate while uncovered hot topics sat just below the cut.
+  const topics = [
+    t('papua kerusuhan', 22),
+    t('korban tewas', 12),
+    t('kasus makar', 10),
+    t('pembunuh pacar', 7),
+    t('bendera bulan bintang', 7),
+  ];
+  const recent = [
+    'Kerusuhan Papua membuat 8.058 orang mengungsi di Wamena.',
+    'Ahmad Luthfi menyebut tiga korban tewas di Jayapura.',
+    'Bareskrim menyita 58 HP dalam kasus dugaan makar.',
+  ];
+
+  it('picks the first uncovered hot topic beyond the crawl cap and crawls it first', () => {
+    const plan = planTrendRun(topics, ['resign', 'gaji UMR'], [], 3, 4, recent);
+
+    expect(plan.mandateTopic?.term).toBe('pembunuh pacar');
+    expect(plan.crawlQueries[0]).toBe('pembunuh pacar');
+    expect(plan.trendQuerySet.has('pembunuh pacar')).toBe(true);
+    expect(plan.crawlQueries).toContain('resign');
+  });
+
+  it('never mandates an excluded topic', () => {
+    const plan = planTrendRun([t('arbitrum airdrop', 20), t('pembunuh pacar', 7)], [], ['Arbitrum'], 3, 4, []);
+
+    expect(plan.mandateTopic?.term).toBe('pembunuh pacar');
+  });
+
+  it('keeps the old order when nothing qualifies', () => {
+    const plan = planTrendRun(topics, ['resign'], [], 3, 50, recent);
+
+    expect(plan.mandateTopic).toBeUndefined();
+    expect(plan.crawlQueries.slice(0, 3)).toEqual(['papua kerusuhan', 'korban tewas', 'kasus makar']);
   });
 });

@@ -329,6 +329,39 @@ export function pickMandateTopic(
 }
 
 /**
+ * Pick the mandate from every eligible trend, not just the few that get
+ * crawled, then make sure its term is crawled. Choosing only among the top
+ * MAX_TREND_QUERIES meant that once recent posts covered all of them, the news
+ * slot silently lost its mandate while fresh hot topics sat just below the cut
+ * (live, 2026-12-04: 3 covered terms, 3 uncovered ones ignored).
+ */
+export function planTrendRun(
+  trendTopics: TrendingTopic[],
+  dailyQueryPool: string[],
+  excludedTopics: string[],
+  maxTrendQueries: number,
+  minTitles: number,
+  recentTexts: string[],
+): { crawlQueries: string[]; trendQuerySet: Set<string>; mandateTopic: TrendingTopic | undefined } {
+  const eligible = new Set(
+    trendTopics
+      .filter((topic) => !findExcludedTopic(topic.term, excludedTopics))
+      .map((topic) => topic.term.toLowerCase()),
+  );
+  const mandateTopic = pickMandateTopic(trendTopics, eligible, minTitles, recentTexts);
+  const orderedTerms = mandateTopic
+    ? [mandateTopic.term, ...trendTopics.map((t) => t.term).filter((t) => t !== mandateTopic.term)]
+    : trendTopics.map((t) => t.term);
+  const { crawlQueries, trendQuerySet } = mergeTrendQueries(
+    orderedTerms,
+    dailyQueryPool,
+    excludedTopics,
+    maxTrendQueries,
+  );
+  return { crawlQueries, trendQuerySet, mandateTopic };
+}
+
+/**
  * Headlines become grounding material: synthetic source posts the prompt and
  * the fact-check judge both see, so a mandated trend post can only assert what
  * the news actually says — even when the Threads API returns zero posts for it.
@@ -546,19 +579,14 @@ export async function runPipeline(
         });
       }
     }
-    const { crawlQueries, trendQuerySet } = mergeTrendQueries(
-      trendTopics.map((topic) => topic.term),
-      dailyQueryPool,
-      config.excludedTopics,
-      config.maxTrendQueries,
-    );
-
     // Hard mandate: a topic hot enough across feeds gets the post, grounded on
     // its own headlines. Gated on RSS heat, not on Threads API confirmation —
     // the API's search index returns 0 for the hottest news terms.
-    const mandateTopic = pickMandateTopic(
+    const { crawlQueries, trendQuerySet, mandateTopic } = planTrendRun(
       trendTopics,
-      trendQuerySet,
+      dailyQueryPool,
+      config.excludedTopics,
+      config.maxTrendQueries,
       config.trendMandateMinTitles,
       getRecentPosts(db, 3).map((post) => post.generated_text),
     );
