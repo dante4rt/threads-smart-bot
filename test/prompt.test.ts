@@ -785,3 +785,12 @@ describe('emoji and news-voice rules', () => {
     expect(user).toContain('pascabentrokan');
   });
 });
+
+describe('readability rules', () => {
+  it('asks for direct verbs, short sentences, and plain-language acronyms', () => {
+    expect(SYSTEM_PROMPT).toContain('Direct verbs, not noun phrases');
+    expect(SYSTEM_PROMPT).toContain('"melakukan pemeriksaan"');
+    expect(SYSTEM_PROMPT).toContain('about 20 words max');
+    expect(SYSTEM_PROMPT).toContain('Spell out jargon and acronyms');
+  });
+});

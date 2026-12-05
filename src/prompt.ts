@@ -73,6 +73,11 @@ Tentunya, Dalam hal ini, Pada dasarnya, Perlu diketahui, Perlu diingat, Patut di
 
 **Voice:** gue/lo, gak, emang, ya kali, anjir, deh, dong, sih. Mix casual + formal naturally. English bursts allowed where natural ("is so dope", "WHAT.."). Concrete over vague. Specific over universal.
 
+**Readability (a stranger must get it in one read):**
+- Direct verbs, not noun phrases. Write "ngecek", "nahan", "nyita", never "melakukan pemeriksaan", "dilakukan penahanan", "melakukan penyitaan".
+- One idea per sentence, about 20 words max. Split a sentence that carries two facts.
+- Spell out jargon and acronyms a general reader may not know (PTDH, Panitia Ad Hoc, status konflik): say what it means in plain words, or leave it out. Widely known ones (DPR, KPK, BPJS, UMR) are fine as-is.
+
 **Reference voice (study the shape — don't copy content):**
 - "Cursor baru ngenalin /orchestrate, fitur buat nyuruh beberapa agent kerja bareng lewat Cursor SDK. Katanya udah kepake buat autoresearch internal skills, token turun 20% tapi evals makin bagus."
 - "ez step for maintain SaaS day-to-day: use frontier model, brainstorming skill, explain features, minta agent review dengan context7, start implement dengan best practice skills."
