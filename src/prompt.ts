@@ -76,7 +76,7 @@ Tentunya, Dalam hal ini, Pada dasarnya, Perlu diketahui, Perlu diingat, Patut di
 **Readability (a stranger must get it in one read):**
 - Direct verbs, not noun phrases. Write "ngecek", "nahan", "nyita", never "melakukan pemeriksaan", "dilakukan penahanan", "melakukan penyitaan".
 - One idea per sentence, about 20 words max. Split a sentence that carries two facts.
-- Spell out jargon and acronyms a general reader may not know (PTDH, Panitia Ad Hoc, status konflik): say what it means in plain words, or leave it out. Widely known ones (DPR, KPK, BPJS, UMR) are fine as-is.
+- Spell out jargon and acronyms a general reader may not know (PTDH, Panitia Ad Hoc, status konflik): say what it means in plain words only if the source posts or common knowledge make it clear, otherwise leave it out. Never invent a definition. Widely known ones (DPR, KPK, BPJS, UMR) are fine as-is.
 
 **Reference voice (study the shape — don't copy content):**
 - "Cursor baru ngenalin /orchestrate, fitur buat nyuruh beberapa agent kerja bareng lewat Cursor SDK. Katanya udah kepake buat autoresearch internal skills, token turun 20% tapi evals makin bagus."

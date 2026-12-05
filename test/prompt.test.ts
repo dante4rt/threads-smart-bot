@@ -792,5 +792,7 @@ describe('readability rules', () => {
     expect(SYSTEM_PROMPT).toContain('"melakukan pemeriksaan"');
     expect(SYSTEM_PROMPT).toContain('about 20 words max');
     expect(SYSTEM_PROMPT).toContain('Spell out jargon and acronyms');
+    expect(SYSTEM_PROMPT).toContain('Never invent a definition');
+    expect(SYSTEM_PROMPT).toContain('DPR, KPK, BPJS, UMR');
   });
 });
